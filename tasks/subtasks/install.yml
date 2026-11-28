@@ -89,6 +89,23 @@
         group: root
         mode: '0600'
 
+    - name: Find sshd_config.d drop-ins
+      ansible.builtin.find:
+        paths: /etc/ssh/sshd_config.d
+        patterns: '*.conf'
+      register: sshd_dropins
+      when: ansible_os_family == 'RedHat'
+
+    - name: Comment out drop-in settings that override the main config
+      ansible.builtin.replace:
+        path: "{{ item.path }}"
+        regexp: '^(PermitRootLogin|PasswordAuthentication|ChallengeResponseAuthentication|KbdInteractiveAuthentication|AuthenticationMethods)\s'
+        replace: '#\g<0>'
+      loop: "{{ sshd_dropins.files | default([]) }}"
+      when: ansible_os_family == 'RedHat'
+      notify: Restart ssh
+
+
     - name: Install sshd_config
       ansible.builtin.copy:
         src: "../../files/sshd_config_{{ duo_config_suffix }}"

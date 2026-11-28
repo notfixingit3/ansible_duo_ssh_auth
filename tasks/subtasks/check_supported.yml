@@ -8,6 +8,7 @@
       ansible.builtin.fail:
         msg: "I'm sorry your OS or Version has not been tested yet"
       when: >
+        ansible_architecture != "x86_64" or
         ansible_distribution not in ["Ubuntu", "AlmaLinux", "Amazon"] or
         (ansible_distribution == "Ubuntu" and ansible_distribution_version not in ["22.04", "24.04", "26.04"]) or
         (ansible_distribution == "AlmaLinux" and ansible_distribution_major_version not in ["9", "10"]) or
