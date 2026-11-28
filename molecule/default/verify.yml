@@ -1,0 +1,42 @@
+---
+- name: Verify
+  hosts: all
+  gather_facts: false
+  become: true
+
+  tasks:
+    - name: Gather package facts
+      ansible.builtin.package_facts:
+
+    - name: Check duo package is installed
+      ansible.builtin.assert:
+        that: "'duo-unix' in ansible_facts.packages or 'duo_unix' in ansible_facts.packages"
+        fail_msg: duo-unix package is not installed
+
+    - name: Check pam_duo is wired into the sshd pam stack
+      ansible.builtin.command: grep -q pam_duo.so /etc/pam.d/sshd
+      changed_when: false
+
+    - name: Check AuthenticationMethods is set
+      ansible.builtin.command: grep -q "^AuthenticationMethods publickey,keyboard-interactive" /etc/ssh/sshd_config
+      changed_when: false
+
+    - name: Check keyboard-interactive is enabled
+      ansible.builtin.command: grep -q "^KbdInteractiveAuthentication yes" /etc/ssh/sshd_config
+      changed_when: false
+
+    - name: Check sshd config validates
+      ansible.builtin.command: /usr/sbin/sshd -t
+      changed_when: false
+
+    - name: Check pam_duo.conf exists
+      ansible.builtin.stat:
+        path: /etc/duo/pam_duo.conf
+      register: pam_duo_conf
+
+    - name: Check pam_duo.conf permissions
+      ansible.builtin.assert:
+        that:
+          - pam_duo_conf.stat.exists
+          - pam_duo_conf.stat.mode == '0600'
+        fail_msg: /etc/duo/pam_duo.conf missing or not mode 0600

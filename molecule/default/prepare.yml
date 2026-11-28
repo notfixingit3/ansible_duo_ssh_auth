@@ -1,0 +1,25 @@
+---
+- name: Prepare
+  hosts: all
+  gather_facts: false
+
+  tasks:
+    - name: Install python, openssh-server and sudo
+      ansible.builtin.raw: |
+        if command -v apt-get >/dev/null 2>&1; then
+          apt-get update -qq && DEBIAN_FRONTEND=noninteractive apt-get install -y -qq python3 openssh-server sudo
+        else
+          (dnf install -y python3 openssh-server sudo || yum install -y python3 openssh-server sudo) >/dev/null
+        fi
+      changed_when: false
+
+    - name: Generate ssh host keys
+      ansible.builtin.raw: ssh-keygen -A
+      changed_when: false
+
+    - name: Create privilege separation directory
+      ansible.builtin.raw: install -d -o root -g root -m 0755 /run/sshd
+      changed_when: false
+
+    - name: Gather facts
+      ansible.builtin.setup:
