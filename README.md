@@ -10,6 +10,16 @@ If you change the username from ansible, make sure you add it to groups with !us
 * Additional settings can be set by editing templates/pam_duo.conf.j2 See: https://duo.com/docs/loginduo#duo-configuration-options
 * ansible-playbook -i hosts tasks/main.yml
 
+## Supported
+* Ubuntu 22.04 (jammy)
+* Ubuntu 24.04 (noble)
+* Ubuntu 26.04 (resolute)
+
+## Adding a new release
+* Add the version to tasks/subtasks/check_supported.yml
+* Add files/sshd_config_<version> and files/sshd_<version> (copy the previous LTS and adjust)
+* The Duo apt repo resolves automatically from the release codename
+
 ## Change Log
 11/27/2026 - Add 26.04 support, fix 24.04 sshd/pam never being deployed, replace deprecated apt_key  
 5/8/2025 - Bump for 24.04  
