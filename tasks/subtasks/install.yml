@@ -6,6 +6,24 @@
   become: true
 
   tasks:
+    - name: Set distro-specific facts
+      ansible.builtin.set_fact:
+        duo_config_suffix: >-
+          {%- if ansible_distribution == 'Ubuntu' -%}
+          {{ ansible_distribution_version | replace('.', '') }}
+          {%- elif ansible_distribution == 'AlmaLinux' -%}
+          alma{{ ansible_distribution_major_version }}
+          {%- elif ansible_distribution == 'Amazon' -%}
+          amazon{{ ansible_distribution_major_version }}
+          {%- endif -%}
+        duo_yum_baseurl: >-
+          {%- if ansible_distribution == 'AlmaLinux' -%}
+          https://pkg.duosecurity.com/RedHat/{{ ansible_distribution_major_version }}Server/$basearch
+          {%- elif ansible_distribution == 'Amazon' -%}
+          https://pkg.duosecurity.com/AmazonLinux/{{ ansible_distribution_major_version }}/$basearch
+          {%- endif -%}
+        duo_ssh_service: "{{ 'ssh' if ansible_os_family == 'Debian' else 'sshd' }}"
+
     - name: Ensure apt keyring directory exists
       ansible.builtin.file:
         path: /etc/apt/keyrings
@@ -13,6 +31,7 @@
         owner: root
         group: root
         mode: '0755'
+      when: ansible_os_family == 'Debian'
 
     - name: Add DUO apt signing key
       ansible.builtin.get_url:
@@ -21,6 +40,7 @@
         owner: root
         group: root
         mode: u=rw,g=r,o=r
+      when: ansible_os_family == 'Debian'
 
     - name: Install Duo apt repo
       ansible.builtin.template:
@@ -29,12 +49,37 @@
         owner: root
         group: root
         mode: u=rw,g=r,o=r
+      when: ansible_os_family == 'Debian'
 
     - name: Install duo-unix
       ansible.builtin.apt:
         update_cache: true
         name: duo-unix
         state: present
+      when: ansible_os_family == 'Debian'
+
+    - name: Add DUO rpm signing key
+      ansible.builtin.rpm_key:
+        key: https://duo.com/DUO-GPG-PUBLIC-KEY.asc
+        state: present
+      when: ansible_os_family == 'RedHat'
+
+    - name: Install Duo yum repo
+      ansible.builtin.yum_repository:
+        name: duosecurity
+        description: Duo Security Repository
+        baseurl: "{{ duo_yum_baseurl }}"
+        gpgcheck: true
+        gpgkey: https://duo.com/DUO-GPG-PUBLIC-KEY.asc
+        enabled: true
+      when: ansible_os_family == 'RedHat'
+
+    - name: Install duo-unix
+      ansible.builtin.dnf:
+        update_cache: true
+        name: duo_unix
+        state: present
+      when: ansible_os_family == 'RedHat'
 
     - name: Install duo pam config
       ansible.builtin.template:
@@ -46,7 +91,7 @@
 
     - name: Install sshd_config
       ansible.builtin.copy:
-        src: "../../files/sshd_config_{{ ansible_distribution_version | replace('.', '') }}"
+        src: "../../files/sshd_config_{{ duo_config_suffix }}"
         dest: /etc/ssh/sshd_config
         owner: root
         group: root
@@ -56,7 +101,7 @@
 
     - name: Install pam sshd
       ansible.builtin.copy:
-        src: "../../files/sshd_{{ ansible_distribution_version | replace('.', '') }}"
+        src: "../../files/sshd_{{ duo_config_suffix }}"
         dest: /etc/pam.d/sshd
         owner: root
         group: root
@@ -66,5 +111,5 @@
   handlers:
     - name: Restart ssh
       ansible.builtin.systemd:
-        name: ssh
+        name: "{{ duo_ssh_service }}"
         state: restarted
