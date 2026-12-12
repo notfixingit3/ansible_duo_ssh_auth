@@ -53,6 +53,7 @@ Molecule tests run the playbook in Docker containers (Ubuntu 22.04/24.04, AlmaLi
 On Apple Silicon the containers run under amd64 emulation. The almalinux10 platform needs x86-64-v3, which QEMU does not provide, so it will fail locally unless Rosetta emulation is enabled in Docker Desktop. The full matrix runs in CI on every push.
 
 ## Change Log
+12/12/2026 - Bump GitHub Actions (checkout v7, setup-python v7)  
 11/27/2026 - Add molecule tests and lint CI  
 11/27/2026 - Add AlmaLinux 9/10 and Amazon Linux 2023 support  
 11/27/2026 - Add 26.04 support, fix 24.04 sshd/pam never being deployed, replace deprecated apt_key  
